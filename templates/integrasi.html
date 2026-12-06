@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Integrasi{% endblock %}
+{% block isi %}
+<h1>Integrasi Data (SIAKAD / Edlink)</h1>
+<div class="card">
+<p class="mut">Format standar CSV. Impor berurutan: <b>mahasiswa</b> → <b>jadwal</b> → <b>KRS</b>. Data ditolak otomatis jika NIM/UID ganda atau kosong.</p>
+<label for="key">API key</label>
+<input id="key" type="password" value="kunci-dev-ganti" autocomplete="off">
+</div>
+<div class="card">
+<b>Impor data (CSV)</b>
+<label for="jenis">Jenis data</label>
+<select id="jenis" style="width:100%;padding:9px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)">
+<option value="mahasiswa">mahasiswa (nim, nama, prodi, uid_ktm)</option>
+<option value="jadwal">jadwal (kode_mk, nama_mk, nidn, nama_dosen, hari, jam_mulai, jam_selesai, ruangan)</option>
+<option value="krs">krs (nim, kode_mk)</option></select>
+<label for="berkas">Berkas CSV</label>
+<input id="berkas" type="file" accept=".csv,text/csv">
+<button id="impor">Impor</button>
+<div id="hasil"></div>
+</div>
+<div class="card">
+<b>Ekspor untuk SIAKAD / Edlink</b>
+<p class="mut">Rekap kehadiran dan syarat UAS (≥ 75%), atau log presensi dengan waktu ISO 8601.</p>
+<button id="e1">Unduh rekap kehadiran</button>
+<button class="sec" id="e2">Unduh log presensi</button>
+</div>
+{% endblock %}
+{% block js %}
+<script>
+const H=()=>({'X-API-Key':document.getElementById('key').value});
+const hasil=document.getElementById('hasil');
+document.getElementById('impor').onclick=async()=>{
+  const f=document.getElementById('berkas').files[0];
+  if(!f){hasil.innerHTML='<div class="hasil err"><b>Pilih berkas CSV dulu</b></div>';return;}
+  const fd=new FormData();fd.append('file',f);
+  try{
+    const r=await fetch('/api/v1/impor/'+document.getElementById('jenis').value,{method:'POST',headers:H(),body:fd});
+    const d=await r.json();
+    if(!d.jenis){hasil.innerHTML=`<div class="hasil err"><b>${esc(d.pesan)}</b></div>`;return;}
+    let h=`<b>${d.ditambah} ditambah, ${d.diperbarui_atau_dilewati} diperbarui/dilewati, ${d.ditolak} ditolak</b>`;
+    if(d.detail_ditolak.length) h+='<ul>'+d.detail_ditolak.map(g=>`<li>Baris ${g.baris}: ${esc(g.alasan)}</li>`).join('')+'</ul>';
+    hasil.innerHTML=`<div class="hasil ${d.ditolak?'warn':'ok'}">${h}</div>`;
+  }catch(e){hasil.innerHTML='<div class="hasil err"><b>Server tidak dapat dihubungi</b></div>';}
+};
+async function unduh(url,nama){
+  const r=await fetch(url,{headers:H()});
+  if(!r.ok){hasil.innerHTML='<div class="hasil err"><b>Gagal mengunduh (cek API key)</b></div>';return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download=nama;a.click();
+}
+document.getElementById('e1').onclick=()=>unduh('/api/v1/export/kehadiran.csv','rekap_kehadiran.csv');
+document.getElementById('e2').onclick=()=>unduh('/api/v1/export/presensi.csv','log_presensi.csv');
+</script>
+{% endblock %}

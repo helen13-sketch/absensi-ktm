@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} - Absensi KTM</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body>
+<header><div class="bar-atas">
+<div class="brand"><div class="logo">KTM</div><div><strong>Absensi Cerdas KTM</strong><small>IAKN Tarutung · Teknologi Informasi</small></div></div>
+<nav>
+<a href="/" class="{{ 'on' if aktif == 'tap' }}">Simulasi Tap</a>
+<a href="/portal" class="{{ 'on' if aktif == 'portal' }}">Portal Mahasiswa</a>
+<a href="/dosen" class="{{ 'on' if aktif == 'dosen' }}">Dashboard Dosen</a>
+<a href="/integrasi" class="{{ 'on' if aktif == 'integrasi' }}">Integrasi</a>
+</nav></div></header>
+<main>{% block isi %}{% endblock %}</main>
+<script>const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));</script>
+{% block js %}{% endblock %}
+</body></html>

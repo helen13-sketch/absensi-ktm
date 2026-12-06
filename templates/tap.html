@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Simulasi Tap{% endblock %}
+{% block isi %}
+<h1>Simulasi Tap KTM</h1>
+<p class="sub">Menggantikan RFID/NFC reader di pintu kelas.</p>
+<div class="grid2">
+<div class="card">
+<form id="f">
+<label for="uid">UID KTM</label>
+<input id="uid" list="contoh" placeholder="contoh: 04A1B2C3" required autocomplete="off">
+<datalist id="contoh"><option value="04A1B2C3"><option value="04D4E5F6"><option value="04070809"></datalist>
+<label for="waktu">Waktu simulasi (kosongkan = sekarang)</label>
+<input id="waktu" type="datetime-local">
+<button type="submit">Tap KTM</button>
+<button type="button" class="sec" id="senin">Isi Senin 08:05</button>
+</form>
+</div>
+<div class="ktm" id="ktm"></div>
+</div>
+{% endblock %}
+{% block js %}
+<script>
+const ktm=document.getElementById('ktm');
+const idle=()=>{ktm.style.borderColor='';ktm.innerHTML='<div class="idle"><div class="pulse"></div><b>Menunggu tap KTM</b><div class="mut">Masukkan UID lalu tekan Tap KTM</div></div>';};
+idle();
+document.getElementById('senin').onclick=()=>{document.getElementById('waktu').value='2026-12-07T08:05'};
+document.getElementById('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const body={uid:document.getElementById('uid').value};
+  const w=document.getElementById('waktu').value; if(w) body.waktu=w;
+  try{
+    const r=await fetch('/api/tap',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const d=await r.json();
+    const top='<div class="top"><span>KARTU TANDA MAHASISWA</span><span>IAKN TARUTUNG</span></div>';
+    if(d.sukses){
+      const k=d.status==='hadir'?'ok':'warn', rk=d.rekap;
+      ktm.innerHTML=top+`<div class="isi"><div class="avatar">${esc(d.mahasiswa.nama[0])}</div><div><b style="font-size:1.15rem">${esc(d.mahasiswa.nama)}</b>
+        <div class="mut">${esc(d.mahasiswa.nim)}</div><div>${esc(d.mata_kuliah)}</div>
+        <div class="mut">Kehadiran ${rk.hadir}/${rk.total_pertemuan} pertemuan (${rk.persentase}%)</div></div></div>
+        <div class="st ${k}">${d.status==='hadir'?'HADIR':'TERLAMBAT'} - ${esc(d.waktu_tap.slice(11,16))}</div>
+        ${rk.early_warning?'<div class="st err">Peringatan dini: kehadiran di bawah 75%</div>':''}`;
+    }else{
+      ktm.innerHTML=top+`<div class="idle err" style="margin:16px;border-radius:12px"><b>Ditolak</b>${esc(d.pesan)}</div>`;
+    }
+  }catch(err){ktm.innerHTML='<div class="idle err"><b>Server tidak dapat dihubungi</b></div>';}
+});
+</script>
+{% endblock %}

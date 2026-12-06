@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Portal Mahasiswa{% endblock %}
+{% block isi %}
+<h1>Portal Mahasiswa</h1>
+<p class="sub">Pantau kehadiran per mata kuliah dan syarat UAS (minimal 75%).</p>
+<div class="card">
+<form id="f">
+<label for="nim">NIM</label>
+<input id="nim" placeholder="contoh: 2403040001" required autocomplete="off">
+<button type="submit">Lihat Kehadiran</button>
+</form>
+</div>
+<div id="out"></div>
+{% endblock %}
+{% block js %}
+<script>
+const out=document.getElementById('out');
+document.getElementById('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const nim=document.getElementById('nim').value.trim();
+  try{
+    const d=await (await fetch('/api/rekap/'+encodeURIComponent(nim))).json();
+    if(!d.sukses){out.innerHTML=`<div class="hasil err"><b>${esc(d.pesan)}</b></div>`;return;}
+    const risiko=d.rekap.filter(x=>x.early_warning);
+    let h=`<div class="card mk"><div class="avatar">${esc(d.mahasiswa.nama[0])}</div><div><b style="font-size:1.2rem">${esc(d.mahasiswa.nama)}</b><div class="mut">${esc(d.mahasiswa.nim)}</div></div></div>`;
+    if(risiko.length) h+=`<div class="hasil err" style="margin:0 0 16px"><b>Peringatan dini</b>Kehadiran di bawah 75% pada: ${risiko.map(x=>esc(x.mata_kuliah)).join(', ')}. Berisiko tidak memenuhi syarat UAS.</div>`;
+    else h+=`<div class="hasil ok" style="margin:0 0 16px"><b>Semua mata kuliah aman</b>Kehadiran memenuhi syarat UAS.</div>`;
+    h+=d.rekap.map(x=>`<div class="card mk"><div class="ring ${x.early_warning?'low':''}" style="--p:${x.persentase}"><span>${x.persentase}%</span></div>
+      <div><b>${esc(x.mata_kuliah)}</b><div class="mut">Hadir ${x.hadir} dari ${x.total_pertemuan} pertemuan</div>
+      <span class="badge ${x.early_warning?'err':'ok'}">${x.early_warning?'Berisiko':'Aman'}</span></div></div>`).join('');
+    out.innerHTML=h;
+  }catch(err){out.innerHTML='<div class="hasil err"><b>Server tidak dapat dihubungi</b></div>';}
+});
+</script>
+{% endblock %}

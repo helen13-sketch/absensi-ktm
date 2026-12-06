@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Dashboard Dosen{% endblock %}
+{% block isi %}
+<h1>Dashboard Dosen</h1>
+<p class="sub">Rekap kehadiran real-time dan mahasiswa yang berisiko tidak memenuhi syarat UAS.</p>
+<div class="stats" id="stat"></div>
+<div class="cek"><label style="margin:0;display:flex;gap:8px;align-items:center"><input type="checkbox" id="risiko"> Tampilkan hanya yang berisiko</label>
+<button id="muat" class="sec" style="margin:0 0 0 auto">Muat ulang</button></div>
+<div id="out"></div>
+{% endblock %}
+{% block js %}
+<script>
+const out=document.getElementById('out'),stat=document.getElementById('stat'),cb=document.getElementById('risiko');
+async function muat(){
+  try{
+    const d=(await (await fetch('/api/dosen/rekap')).json()).data;
+    const semua=d.flatMap(mk=>mk.mahasiswa);
+    const rata=semua.length?(semua.reduce((a,m)=>a+m.persentase,0)/semua.length).toFixed(1):0;
+    const bahaya=semua.filter(m=>m.early_warning).length;
+    stat.innerHTML=`<div class="stat"><b>${d.length}</b><span>Mata kuliah</span></div><div class="stat"><b>${new Set(semua.map(m=>m.nim)).size}</b><span>Mahasiswa</span></div>
+      <div class="stat"><b>${rata}%</b><span>Rata-rata kehadiran</span></div><div class="stat ${bahaya?'bad':''}"><b>${bahaya}</b><span>Kasus berisiko (&lt; 75%)</span></div>`;
+    out.innerHTML=d.map(mk=>{
+      const baris=mk.mahasiswa.filter(m=>!cb.checked||m.early_warning).map(m=>`<tr class="${m.early_warning?'risk':''}"><td>${esc(m.nim)}</td><td>${esc(m.nama)}</td><td>${m.hadir}/${m.total_pertemuan}</td>
+        <td><span class="mini"><i class="${m.early_warning?'low':''}" style="width:${m.persentase}%"></i></span>${m.persentase}%</td>
+        <td><span class="badge ${m.early_warning?'err':'ok'}">${m.early_warning?'Berisiko':'Aman'}</span></td></tr>`).join('')||'<tr><td colspan="5" class="mut">Tidak ada data</td></tr>';
+      return `<div class="card"><b style="font-size:1.1rem">${esc(mk.mata_kuliah)}</b>
+        <div class="mut">${esc(mk.dosen)} · ${mk.total_pertemuan} pertemuan berlangsung</div>
+        <div class="scroll"><table><tr><th>NIM</th><th>Nama</th><th>Hadir</th><th>Persentase</th><th>Status</th></tr>${baris}</table></div></div>`;
+    }).join('');
+  }catch(err){out.innerHTML='<div class="hasil err"><b>Server tidak dapat dihubungi</b></div>';}
+}
+document.getElementById('muat').onclick=muat;cb.onchange=muat;muat();
+</script>
+{% endblock %}

@@ -1,0 +1,4 @@
+kode_mk,nama_mk,nidn,nama_dosen,hari,jam_mulai,jam_selesai,ruangan
+TI301,Arsitektur Intelligence System,0101010101,"Dosen Contoh, M.Kom",Senin,08:00,10:30,R101
+TI302,Basis Data,0101010101,"Dosen Contoh, M.Kom",Selasa,13:00,15:30,Lab 1
+TI303,Pemrograman Web,0202020202,"Dosen Dua, M.T.",Rabu,09:00,11:30,Lab 2
