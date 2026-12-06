@@ -17,14 +17,26 @@ from models import db, Dosen, Mahasiswa, Jadwal, KRS, Presensi, MataKuliah
 
 def create_app(database_url=None):
     app = Flask(__name__)
+    default_db = (
+        "sqlite:////tmp/absensi.db"
+        if os.environ.get("VERCEL")
+        else "sqlite:///absensi.db"
+    )
     app.config["SQLALCHEMY_DATABASE_URI"] = (
-        database_url or os.environ.get("DATABASE_URL", "sqlite:///absensi.db")
+        database_url or os.environ.get("DATABASE_URL", default_db)
     )
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
     db.init_app(app)
 
     with app.app_context():
         db.create_all()
+        if os.environ.get("VERCEL") and Mahasiswa.query.count() == 0:
+            try:
+                import seed
+                if hasattr(seed, "seed"):
+                    seed.seed()
+            except Exception:
+                pass
 
     # ------------------------------------------------------------------
     # POST /api/tap  -> inti sistem (alur sesuai diagram sederhana)
